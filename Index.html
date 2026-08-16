@@ -1,746 +1,803 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
-    //test
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
-    <title>Debt Planner Australia – Weekly Salary + Daily Expenses</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Debt Freedom Planner | Australian Debt Repayment Tool</title>
     <style>
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
+        * { margin:0; padding:0; box-sizing:border-box; }
+        :root { --bg:#0a0c12; --surface:#11141c; --surface2:#1a1f2c; --primary:#3b82f6; --primary-dark:#2563eb; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --text:#f1f5f9; --text2:#94a3b8; --border:#1e293b; }
+        body.light { --bg:#f8fafc; --surface:#ffffff; --surface2:#f1f5f9; --text:#0f172a; --text2:#475569; --border:#e2e8f0; }
+        body { background:var(--bg); color:var(--text); font-family:'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; transition:background .2s, color .2s; }
+        .container { max-width:1400px; margin:0 auto; padding:20px; }
+        .hero { background:linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%); border-radius:24px; padding:24px; margin-bottom:24px; border:1px solid var(--border); display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px; }
+        .hero-card { text-align:center; padding:16px; background:var(--bg); border-radius:16px; }
+        .hero-card h3 { font-size:.85rem; text-transform:uppercase; letter-spacing:1px; color:var(--text2); margin-bottom:12px; }
+        .hero-card .value { font-size:2rem; font-weight:700; color:var(--primary); }
+        .hero-card .small-value { font-size:1rem; font-weight:500; color:var(--success); margin-top:6px; }
+        .tabs { display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap; border-bottom:1px solid var(--border); padding-bottom:12px; }
+        .tab-btn { background:transparent; border:none; padding:12px 20px; font-size:0.95rem; font-weight:600; color:var(--text2); cursor:pointer; border-radius:12px; transition:all .2s; flex:1; min-width:80px; text-align:center; }
+        .tab-btn.active { background:var(--primary); color:white; }
+        .tab-btn:hover:not(.active) { background:var(--surface2); color:var(--text); }
+        .tab-panel { display:none; animation:fadeIn .3s; }
+        .tab-panel.active { display:block; }
+        @keyframes fadeIn { from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:20px; margin-bottom:20px; }
+        .card h2 { font-size:1.3rem; margin-bottom:16px; display:flex; align-items:center; gap:12px; }
+        .debt-table { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+        table { width:100%; border-collapse:collapse; min-width:600px; }
+        th, td { padding:10px; text-align:left; border-bottom:1px solid var(--border); }
+        th { color:var(--text2); font-weight:600; font-size:.8rem; position:sticky; top:0; background:var(--surface); z-index:1; }
+        select, input { background:var(--bg); border:1px solid var(--border); color:var(--text); padding:10px 12px; border-radius:10px; font-size:.9rem; width:100%; min-height:40px; }
+        select:focus, input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(59,130,246,0.1); }
+        input[type="number"], input[type="date"] { -moz-appearance:textfield; }
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+        .btn-sm { background:var(--primary); color:white; border:none; padding:8px 14px; border-radius:10px; cursor:pointer; font-size:.85rem; transition:all .2s; white-space:nowrap; min-height:36px; }
+        .btn-sm:hover { background:var(--primary-dark); transform:translateY(-1px); }
+        .btn-danger { background:var(--danger); }
+        .btn-danger:hover { background:#dc2626; }
+        .btn-pay { background:var(--success); color:white; border:none; padding:8px 14px; border-radius:10px; cursor:pointer; font-size:.85rem; transition:all .2s; white-space:nowrap; min-height:36px; }
+        .btn-pay:hover { background:#0e9f6e; transform:translateY(-1px); }
+        .plan-steps { display:grid; gap:12px; margin-top:20px; }
+        .plan-step { display:flex; gap:16px; align-items:center; padding:16px; background:var(--surface2); border-radius:12px; }
+        .step-num { width:40px; height:40px; background:var(--primary); border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem; color:white; flex-shrink:0; }
+        .step-body { flex:1; }
+        .step-body h4 { margin-bottom:4px; }
+        .progress-container { background:var(--surface2); border-radius:20px; padding:4px; margin:20px 0; }
+        .progress-bar { background:var(--success); height:40px; border-radius:16px; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; transition:width .3s; width:0%; padding:0 12px; min-width:fit-content; }
+        .budget-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; }
+        .budget-item { display:flex; flex-direction:column; padding:14px; background:var(--surface2); border-radius:12px; gap:8px; }
+        .budget-item label { font-weight:500; font-size:0.9rem; }
+        .budget-item input { width:100%; text-align:left; }
+        .btn-primary { background:var(--primary); color:white; border:none; padding:12px 20px; border-radius:12px; font-size:0.95rem; font-weight:600; cursor:pointer; transition:all .2s; min-height:44px; }
+        .btn-primary:hover { background:var(--primary-dark); transform:translateY(-2px); }
+        .btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); padding:12px 20px; border-radius:12px; cursor:pointer; min-height:44px; }
+        .button-group { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+        .debt-free-banner { display:none; background:linear-gradient(135deg, var(--success), #059669); padding:20px; border-radius:16px; text-align:center; margin-bottom:20px; color:white; }
+        .debt-free-banner.visible { display:block; animation:fadeIn .5s; }
+        .tip { background:var(--surface2); padding:16px; border-radius:12px; text-align:center; color:var(--text2); font-size:0.9rem; }
+        .daily-expense-row { display:grid; grid-template-columns:1fr 1fr 1fr auto; gap:10px; align-items:center; padding:12px; background:var(--surface2); border-radius:12px; margin-bottom:8px; }
+        .records-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:16px; margin-top:12px; }
+        .record-card { background:var(--surface2); border-radius:16px; padding:16px; border-left:4px solid var(--primary); }
+        .record-card h3 { font-size:0.9rem; color:var(--text2); margin-bottom:8px; }
+        .record-card .record-value { font-size:1.8rem; font-weight:700; color:var(--primary); }
+        .weekly-tracker { display:grid; grid-template-columns:repeat(auto-fill, minmax(90px, 1fr)); gap:10px; max-height:400px; overflow-y:auto; padding:8px; }
+        .week-chip { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:10px; text-align:center; cursor:pointer; transition:all .2s; min-height:60px; display:flex; flex-direction:column; justify-content:center; }
+        .week-chip:hover { background:var(--primary); color:white; transform:translateY(-2px); }
+        .week-chip.paid { background:var(--success); color:white; }
+        .summary-highlight { background:var(--surface); border-radius:12px; padding:16px; margin-top:12px; }
+        .optional-note { font-size:0.75rem; color:var(--warning); display:block; margin-top:4px; }
+        .editable-min { background:var(--surface); cursor:text; }
+        .toast { position:fixed; top:20px; right:20px; background:var(--surface); border:1px solid var(--border); padding:12px 20px; border-radius:12px; z-index:1000; animation:slideIn .3s; display:none; box-shadow:0 4px 12px rgba(0,0,0,0.1); }
+        .toast.show { display:block; }
+        @keyframes slideIn { from{opacity:0; transform:translateX(100px);} to{opacity:1; transform:translateX(0);} }
+        .sample-data-banner { background:var(--warning); color:white; padding:12px; border-radius:12px; margin-bottom:16px; text-align:center; }
+        .modal { display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center; }
+        .modal.show { display:flex; }
+        .modal-content { background:var(--surface); padding:24px; border-radius:16px; max-width:400px; width:90%; }
+        
+        @media (max-width:768px) { 
+            .container { padding:10px; } 
+            .hero { grid-template-columns:1fr 1fr; gap:12px; padding:16px; } 
+            .hero-card .value { font-size:1.5rem; }
+            th, td { padding:8px; font-size:0.8rem; }
+            .tab-btn { padding:10px 12px; font-size:0.8rem; flex:1; min-width:70px; }
+            .daily-expense-row { grid-template-columns:1fr; gap:8px; }
+            .daily-expense-row .expense-date, 
+            .daily-expense-row .expense-amount,
+            .daily-expense-row .expense-note { width:100%; }
+            .weekly-tracker { grid-template-columns:repeat(auto-fill, minmax(70px, 1fr)); gap:8px; }
+            .week-chip { min-height:50px; font-size:0.8rem; }
+            .btn-primary, .btn-secondary { width:100%; }
+            .button-group { flex-direction:column; }
+            .button-group button { width:100%; }
+            .card { padding:16px; }
         }
-
-        body {
-            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background: #f0f4f8;
-            margin: 0;
-            padding: 16px 12px 40px;
-            color: #1a2c3e;
-        }
-
-        .container {
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        /* Cards */
-        .card {
-            background: white;
-            border-radius: 28px;
-            padding: 20px 18px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            transition: all 0.2s;
-        }
-
-        .card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            flex-wrap: wrap;
-            margin-bottom: 16px;
-            border-left: 4px solid #1e7b4b;
-            padding-left: 12px;
-        }
-
-        h2 {
-            font-size: 1.5rem;
-            margin: 0;
-            font-weight: 600;
-            letter-spacing: -0.3px;
-        }
-
-        h3 {
-            font-size: 1.2rem;
-            margin: 0 0 12px 0;
-            font-weight: 600;
-            color: #2c3e50;
-        }
-
-        .sub {
-            color: #5a6e7c;
-            font-size: 0.85rem;
-            margin-top: 6px;
-        }
-
-        /* input groups */
-        .input-group {
-            margin-bottom: 16px;
-        }
-
-        label {
-            font-weight: 500;
-            font-size: 0.85rem;
-            display: block;
-            margin-bottom: 6px;
-            color: #2c3e50;
-        }
-
-        input, select {
-            width: 100%;
-            padding: 14px 16px;
-            font-size: 1rem;
-            border: 1px solid #ccd7e4;
-            border-radius: 20px;
-            background: white;
-            transition: 0.15s;
-            font-family: inherit;
-        }
-
-        input:focus, select:focus {
-            outline: none;
-            border-color: #1e7b4b;
-            box-shadow: 0 0 0 2px rgba(30,123,75,0.2);
-        }
-
-        .row-flex {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            align-items: flex-end;
-        }
-
-        .row-flex .input-group {
-            flex: 1;
-        }
-
-        button {
-            background: #1e7b4b;
-            color: white;
-            border: none;
-            padding: 12px 18px;
-            border-radius: 40px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            cursor: pointer;
-            transition: 0.2s;
-            font-family: inherit;
-            width: auto;
-        }
-
-        button.secondary {
-            background: #eef2f6;
-            color: #1e4663;
-            border: 1px solid #cbdae6;
-        }
-
-        button.warning {
-            background: #dc2626;
-        }
-
-        button.small {
-            padding: 8px 14px;
-            font-size: 0.8rem;
-        }
-
-        button:active {
-            transform: scale(0.97);
-        }
-
-        .expense-item, .debt-item, .fixed-item {
-            background: #f9fafc;
-            border-radius: 20px;
-            padding: 12px 14px;
-            margin-bottom: 10px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .debt-details, .fixed-details {
-            flex: 3;
-            font-size: 0.9rem;
-        }
-
-        .debt-name {
-            font-weight: 700;
-        }
-
-        .badge {
-            background: #e9ecef;
-            padding: 4px 10px;
-            border-radius: 40px;
-            font-size: 0.7rem;
-            font-weight: 500;
-        }
-
-        .delete-btn {
-            background: none;
-            color: #b91c1c;
-            font-weight: bold;
-            font-size: 1.2rem;
-            padding: 6px 12px;
-            box-shadow: none;
-            background: #ffe8e8;
-            border-radius: 40px;
-        }
-
-        .surplus-box {
-            background: #e6f7ed;
-            border-radius: 28px;
-            padding: 16px;
-            margin-top: 12px;
-            text-align: center;
-        }
-
-        .big-number {
-            font-size: 2.2rem;
-            font-weight: 800;
-            color: #1e7b4b;
-        }
-
-        .result-line {
-            margin: 8px 0;
-            font-size: 0.95rem;
-        }
-
-        hr {
-            margin: 16px 0;
-            border: 0;
-            height: 1px;
-            background: #e2e8f0;
-        }
-
-        .note {
-            background: #fff8e5;
-            padding: 12px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            margin-top: 12px;
-        }
-
-        @media (max-width: 480px) {
-            .card {
-                padding: 16px;
-            }
-            button {
-                width: 100%;
-                margin-top: 6px;
-            }
-            .row-flex button {
-                width: auto;
-            }
+        
+        @media (max-width:480px) {
+            .hero { grid-template-columns:1fr; }
+            .hero-card .value { font-size:1.3rem; }
+            .tabs { gap:4px; }
+            .tab-btn { padding:8px 6px; font-size:0.7rem; }
         }
     </style>
 </head>
 <body>
 <div class="container">
-    <!-- INCOME & FIXED EXPENSES -->
-    <div class="card">
-        <div class="card-header">
-            <h2>💰 Weekly income & bills</h2>
-        </div>
-        <div class="input-group">
-            <label>🏷️ Weekly take-home salary ($ AUD)</label>
-            <input type="number" id="weeklySalary" placeholder="e.g., 1500" step="any" value="1500">
-        </div>
-        <h3>📆 Fixed expenses (rent, utilities, etc.)</h3>
-        <div id="fixedExpensesList"></div>
-        <div class="row-flex" style="margin-top: 8px;">
-            <div class="input-group" style="flex:2">
-                <input type="text" id="fixedName" placeholder="e.g., Rent, Groceries">
-            </div>
-            <div class="input-group" style="flex:1">
-                <input type="number" id="fixedAmount" placeholder="$" step="any">
-            </div>
-            <div class="input-group" style="flex:1">
-                <select id="fixedFreq">
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                </select>
-            </div>
-            <button id="addFixedExpenseBtn" class="secondary">+ Add</button>
-        </div>
-        <div class="sub">💡 Monthly rent divided by 4.345 → weekly cost</div>
+    <div class="hero">
+        <div class="hero-card"><h3>💳 Total Debt</h3><div class="value" id="heroTotalDebt">$0</div><div class="small-value" id="heroMinMonthly">Min monthly: $0</div></div>
+        <div class="hero-card"><h3>🏦 Bank Balance</h3><div class="value" id="heroBankDisplay">$0</div></div>
+        <div class="hero-card"><h3>💰 True Monthly Surplus</h3><div class="value" id="heroSurplus">$0</div><div class="small-value">After all expenses</div></div>
+        <div class="hero-card"><h3>⚡ Weekly Payment</h3><div class="value" id="heroWeeklyPayment">$0</div></div>
+    </div>
+    <div id="sampleDataBanner" class="sample-data-banner" style="display:none;">
+        💡 No debts added yet! <button class="btn-sm" onclick="loadSampleData()" style="margin-left:10px; background:white; color:var(--warning);">Load Sample Data</button>
+    </div>
+    <div id="debtFreeBanner" class="debt-free-banner">🎉 CONGRATULATIONS! 🎉<br>You're completely debt-free! Amazing work! 🎊</div>
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+        <button class="tab-btn" onclick="switchTab('daily')">📅 Daily Expenses</button>
+        <button class="tab-btn" onclick="switchTab('debts')">💳 Debts</button>
+        <button class="tab-btn" onclick="switchTab('budget')">📝 Budget</button>
+        <button class="tab-btn" onclick="switchTab('plan')">🎯 Payoff Plan</button>
+        <button class="tab-btn" onclick="switchTab('records')">📜 Records</button>
+        <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
     </div>
 
-    <!-- DEBTS SECTION (Credit cards, personal loans, BNPL) -->
-    <div class="card">
-        <div class="card-header">
-            <h2>💳 Debts (CC, Loan, BNPL)</h2>
-        </div>
-        <div id="debtsList"></div>
-        <div id="addDebtForm">
-            <div class="row-flex">
-                <div class="input-group" style="flex:2">
-                    <input type="text" id="debtName" placeholder="e.g., CBA Credit Card">
-                </div>
-                <div class="input-group" style="flex:1">
-                    <input type="number" id="debtBalance" placeholder="Balance $" step="any">
-                </div>
-            </div>
-            <div class="row-flex">
-                <div class="input-group" style="flex:1">
-                    <input type="number" id="debtInterest" placeholder="Interest % p.a." step="any" value="0">
-                </div>
-                <div class="input-group" style="flex:1">
-                    <input type="number" id="debtMinWeekly" placeholder="Min $ / week" step="any">
-                </div>
-                <div class="input-group" style="flex:1">
-                    <select id="debtType">
-                        <option value="Credit Card">Credit Card</option>
-                        <option value="Personal Loan">Personal Loan</option>
-                        <option value="BNPL">BNPL (0% interest typical)</option>
-                    </select>
-                </div>
-            </div>
-            <button id="addDebtBtn">+ Add Debt</button>
-        </div>
-        <div class="sub">🔁 Min weekly payment (from statement). For BNPL, set interest 0% and minimum weekly instalment.</div>
+    <div id="dashboard" class="tab-panel active">
+        <div class="card"><h2>📈 Progress Overview</h2><div class="progress-container"><div class="progress-bar" id="progressBar">0%</div></div><p id="progressPercent" style="text-align:center; margin-top:12px;">0% paid off</p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:16px; margin-top:30px;">
+            <div><h3>📅 Weeks Remaining</h3><p style="font-size:1.8rem; font-weight:bold;" id="weeksRemaining">--</p></div>
+            <div><h3>🎯 Target Date</h3><p style="font-size:1rem;" id="planTargetDate">—</p></div>
+            <div><h3>💰 Total Saved</h3><p style="font-size:1.3rem; font-weight:bold; color:var(--success);" id="totalSavingsDisplay">$0</p></div>
+            <div><h3>💸 Daily Expenses</h3><p style="font-size:1.3rem; font-weight:bold; color:var(--danger);" id="totalDailyExpensesDisplay">$0</p></div>
+            <div><h3>📋 Debts Count</h3><p style="font-size:1.3rem;" id="debtCountBadge">0</p></div>
+        </div></div>
+        <div class="card"><h2>📅 Weekly Payment Schedule</h2><p>Click any week to mark as paid: <strong id="autoPaymentPreview">$0</strong>/week</p><div id="weeklyTracker" class="weekly-tracker"></div></div>
     </div>
 
-    <!-- DAILY MANUAL EXPENSES (rolling 7 days) -->
-    <div class="card">
-        <div class="card-header">
-            <h2>📝 Daily expenses (last 7 days)</h2>
-        </div>
-        <div id="dailyExpensesList"></div>
-        <div class="row-flex">
-            <div class="input-group" style="flex:2">
-                <input type="text" id="expenseDesc" placeholder="e.g., Coffee, Uber">
-            </div>
-            <div class="input-group" style="flex:1">
-                <input type="number" id="expenseAmount" placeholder="$" step="any">
-            </div>
-            <div class="input-group" style="flex:1">
-                <input type="date" id="expenseDate">
-            </div>
-            <button id="addExpenseBtn" class="secondary">+ Add</button>
-        </div>
-        <div class="sub">✅ Expenses logged in last 7 days reduce the 'extra debt payment' for this week.</div>
+    <div id="daily" class="tab-panel">
+        <div class="card"><h2>📅 Daily Expenses Tracker</h2><p>Track your daily spending - automatically deducts from bank balance.</p><div id="dailyExpensesList"></div><div class="button-group"><button id="addDailyExpenseBtn" class="btn-primary">+ Add Expense</button></div>
+        <div style="margin-top:20px; padding:16px; background:var(--surface2); border-radius:12px;"><p><strong>Total Daily Expenses (since plan start):</strong> <span id="dailyExpensesTotal" style="color:var(--danger);">$0</span></p><p><strong>Plan started:</strong> <span id="dailyExpensesSince"></span></p></div></div>
     </div>
 
-    <!-- SURPLUS & REPAYMENT PLAN -->
-    <div class="card">
-        <div class="card-header">
-            <h2>📊 Weekly surplus & avalanche plan</h2>
+    <div id="debts" class="tab-panel">
+        <div class="card"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;"><h2>💸 Your Debts</h2><div class="button-group" style="margin:0;"><button id="addDebtRowBtn" class="btn-primary">+ Add Debt</button><button id="quickAddPaymentBtn" class="btn-secondary">💵 Quick Pay (Avalanche)</button></div></div>
+        <div class="debt-table"><table id="debtsTable"><thead><tr><th>Bank</th><th>Product</th><th>Balance ($)</th><th>Rate (%)</th><th>Min Payment ($)</th><th>Due Day</th><th>Pay</th><th>Delete</th></thead><tbody id="debtTableBody"></tbody></table></div>
+        <div class="tip">💡 <strong>Min Payment now includes interest!</strong> Calculated as <strong>Interest + 1% of balance</strong> (minimum $25). For 0% interest debts (BNPL) default is $0, but you can edit any min payment manually.</div></div>
+    </div>
+
+    <div id="budget" class="tab-panel">
+        <div class="card"><h2>💰 Income & Expenses</h2><p class="tip" style="margin-bottom:16px;">📌 Fixed recurring expenses are always deducted. Optional Zip/Afterpay can be manually entered each month.</p>
+        <div class="budget-grid">
+            <div class="budget-item"><label>Weekly Salary ($)</label><input type="number" id="weeklySalary" value="1500" min="0" step="10"></div>
+            <div class="budget-item"><label>Additional Weekly Income ($)</label><input type="number" id="additionalIncome" value="0" min="0" step="10"></div>
+            <div class="budget-item"><label>🏠 Rent / Mortgage ($)</label><input type="number" id="rent" value="2000" min="0" step="10"></div>
+            <div class="budget-item"><label>🚗 Car Loan Payment (Fixed)</label><input type="number" id="carLoan" value="400" min="0" step="10"></div>
+            <div class="budget-item"><label>📄 Other Loan Payment ($)</label><input type="number" id="loanPayment" value="0" min="0" step="10"></div>
+            <div class="budget-item"><label>🟣 Zip / Afterpay <span class="optional-note">(optional, manual)</span></label><input type="number" id="zipPayment" value="0" min="0" step="10" placeholder="$0"></div>
         </div>
-        <div id="summaryPanel">
-            <!-- dynamic summary -->
-        </div>
-        <div id="payoffDetails" style="margin-top: 10px; font-size: 0.9rem;"></div>
-        <div class="note">
-            🌟 <strong>Avalanche method</strong>: extra payment goes to highest interest debt first → saves most interest.
-            Daily expenses (last 7 days) reduce extra payment amount.
-        </div>
-        <button id="resetSampleBtn" style="background:#2c3e50; margin-top: 12px;">📋 Load Australian example</button>
+        <div style="margin-top:30px; padding:20px; background:var(--surface2); border-radius:16px;">
+            <h3>📊 True Monthly Cashflow</h3>
+            <p>Total Monthly Income: <strong id="totalIncomeDisplay">$0</strong></p>
+            <p>Total Fixed Expenses: <strong id="totalFixedExpensesDisplay">$0</strong></p>
+            <p>📉 Minimum Debt Payments (All Debts): <strong id="totalMinDebtPaymentsDisplay" style="color:var(--warning);">$0</strong></p>
+            <p>🟣 Optional Zip/Afterpay (manual): <strong id="zipPaymentDisplay" style="color:var(--warning);">$0</strong></p>
+            <div class="summary-highlight"><span style="font-size:1.1rem;">✨ Net Monthly Surplus (after all costs): </span><strong id="surplusDisplay" style="color:var(--success); font-size:1.3rem;">$0</strong></div>
+            <p class="tip" style="margin-top:12px;">💡 Surplus = Income − Fixed Expenses − Min Debt Payments − Optional Zip/Afterpay.</p>
+        </div></div>
+    </div>
+
+    <div id="plan" class="tab-panel">
+        <div class="card"><h2>🎯 Debt Avalanche Strategy</h2><p>Highest interest rate first - saves you the most money!</p><div style="background:var(--surface2); padding:16px; border-radius:12px; margin:20px 0;"><p>Total Debt: <strong id="planTotalDebt">$0</strong></p><p>Recommended Weekly Payment: <strong id="planRequiredWeekly">$0</strong></p><p id="targetDateLabel">Target: —</p></div><h3>🔥 Payment Priority Order</h3><div id="planStepsContainer" class="plan-steps"></div></div>
+    </div>
+
+    <div id="records" class="tab-panel">
+        <div class="card"><h2>📜 Financial Records</h2><div class="records-grid">
+            <div class="record-card"><h3>💰 Salaries Received</h3><div class="record-value" id="salaryCountDisplay">0</div></div>
+            <div class="record-card"><h3>🚗 Car Loans Fully Paid</h3><div class="record-value" id="carLoanPaidCountDisplay">0</div></div>
+            <div class="record-card"><h3>💵 Total Payments Made</h3><div class="record-value" id="totalPaymentsCountDisplay">0</div></div>
+            <div class="record-card"><h3>🏦 Total Amount Paid Off</h3><div class="record-value" id="totalSavedAmountDisplay">$0</div></div>
+            <div class="record-card"><h3>📅 Daily Expenses (Total)</h3><div class="record-value" id="recordsDailyExpenses">$0</div></div>
+            <div class="record-card"><h3>📋 Fixed Monthly Expenses</h3><div class="record-value" id="monthlyBudgetExpensesDisplay">$0</div></div>
+        </div></div>
+    </div>
+
+    <div id="settings" class="tab-panel">
+        <div class="card"><h2>⚙️ Preferences</h2><div style="display:flex; flex-direction:column; gap:24px;">
+            <div><button id="darkToggleBtn" class="btn-primary">🌙 Dark</button></div>
+            <div><h3>🏦 Bank Balance</h3><input type="number" id="bankBalanceInput" style="width:100%; max-width:200px;" min="0" step="10"><button id="updateBankBtn" class="btn-sm" style="margin-top:10px;">Update Balance</button><button id="manualSalaryBtn" class="btn-sm" style="margin-top:10px;">+ Add Weekly Salary</button></div>
+            <div><h3>📅 Plan Start Date</h3><input type="date" id="planStartDate" style="width:100%; max-width:200px;"></div>
+            <div><h3>⏱️ Repayment Term</h3><select id="termSelector" style="width:100%; max-width:200px;"><option value="1">1 Year</option><option value="2">2 Years</option><option value="3">3 Years</option><option value="5" selected>5 Years</option></select><button id="updateTermBtn" class="btn-sm" style="margin-top:10px;">Update Plan</button></div>
+            <div style="border-top:1px solid var(--border); padding-top:20px;"><h3 style="color:var(--danger);">⚠️ Danger Zone</h3><div class="button-group"><button id="resetDebtBtnSettings" class="btn-danger">Reset All Debts</button><button id="resetFullBtnSettings" class="btn-danger">Factory Reset (Zero All)</button></div></div>
+        </div></div>
     </div>
 </div>
 
+<div id="toast" class="toast"></div>
+
 <script>
-    // ---------- DATA MODELS ----------
-    let fixedExpenses = [];   // { name, amount, frequency }
-    let debts = [];           // { id, name, balance, interestRate, minWeeklyPayment, type }
-    let dailyExpenses = [];   // { id, description, amount, date (YYYY-MM-DD) }
+// ======================== DATA & HELPERS ========================
+const banks = {
+    'CommBank': { 'Credit Card': 18.2, 'Personal Loan': 9.5, 'Car Loan': 7.2, 'Home Loan': 6.8, 'BNPL': 0 },
+    'NAB': { 'Credit Card': 16.5, 'Personal Loan': 9.8, 'Car Loan': 7.5, 'Home Loan': 6.9, 'BNPL': 0 },
+    'Westpac': { 'Credit Card': 15.99, 'Personal Loan': 10.2, 'Car Loan': 7.8, 'Home Loan': 7.0, 'BNPL': 0 },
+    'ANZ': { 'Credit Card': 17.8, 'Personal Loan': 9.9, 'Car Loan': 7.6, 'Home Loan': 6.85, 'BNPL': 0 },
+    'HSBC': { 'Credit Card': 14.9, 'Personal Loan': 8.9, 'Car Loan': 7.1, 'Home Loan': 6.7, 'BNPL': 0 },
+    'Coles Credit': { 'Credit Card': 19.99, 'BNPL': 0 },
+    'Kogan Card': { 'Credit Card': 22.9, 'BNPL': 0 },
+    'Afterpay': { 'BNPL': 0 }, 'Zip Pay': { 'BNPL': 0 }, 'Latitude': { 'BNPL': 21.5 }, 'Others': { 'Custom Debt': 0 }
+};
+const money = n => '$' + Math.round(Number(n || 0)).toLocaleString('en-AU');
+let currentBankBalance = parseFloat(localStorage.getItem('bankBalance') || '0');
+let totalSaved = parseFloat(localStorage.getItem('totalSaved') || '0');
+let planStartDate = new Date(localStorage.getItem('planStartDate') || new Date().toISOString().slice(0,10));
+let debtOriginal = parseFloat(localStorage.getItem('originalDebt') || '0');
+let isLight = localStorage.getItem('isLightMode') === 'true';
+let selectedTermYears = parseInt(localStorage.getItem('termYears') || '5', 10);
+let debts = [];
+let dailyExpenses = [];
+let paidWeeks = [];
+let salaryCount = parseInt(localStorage.getItem('salaryCount') || '0', 10);
+let carLoanPaidCount = parseInt(localStorage.getItem('carLoanPaidCount') || '0', 10);
+let totalPaymentsCount = parseInt(localStorage.getItem('totalPaymentsCount') || '0', 10);
+let budgetValues = { weeklySalary: 1500, additionalIncome: 0, rent: 2000, carLoan: 400, loanPayment: 0, zipPayment: 0 };
 
-    let nextDebtId = 3;
-    let nextExpenseId = 3;
-    let nextFixedId = 2;
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+}
 
-    // Helper: convert to weekly amount
-    function getWeeklyAmount(amount, frequency) {
-        if (frequency === 'weekly') return amount;
-        if (frequency === 'monthly') return amount / 4.345;
-        return amount;
+function saveAll() {
+    localStorage.setItem('bankBalance', currentBankBalance);
+    localStorage.setItem('totalSaved', totalSaved);
+    localStorage.setItem('planStartDate', planStartDate.toISOString().slice(0,10));
+    localStorage.setItem('isLightMode', isLight);
+    localStorage.setItem('termYears', selectedTermYears);
+    localStorage.setItem('debtsData', JSON.stringify(debts));
+    localStorage.setItem('dailyExpenses', JSON.stringify(dailyExpenses));
+    localStorage.setItem('paidWeeks', JSON.stringify(paidWeeks));
+    localStorage.setItem('budgetValues', JSON.stringify(budgetValues));
+    localStorage.setItem('salaryCount', salaryCount);
+    localStorage.setItem('carLoanPaidCount', carLoanPaidCount);
+    localStorage.setItem('totalPaymentsCount', totalPaymentsCount);
+    localStorage.setItem('originalDebt', debtOriginal);
+}
+
+function loadState() {
+    const saved = localStorage.getItem('debtsData');
+    debts = saved ? JSON.parse(saved) : [];
+    debts = debts.map(d => ({ id: d.id || crypto.randomUUID(), bank: d.bank || 'CommBank', product: d.product || 'Credit Card', balance: Number(d.balance || 0), rate: Number(d.rate || 0), minPayment: Number(d.minPayment || 0), dueDay: Number(d.dueDay || 1), customMin: d.customMin || false }));
+    dailyExpenses = localStorage.getItem('dailyExpenses') ? JSON.parse(localStorage.getItem('dailyExpenses')) : [];
+    paidWeeks = localStorage.getItem('paidWeeks') ? JSON.parse(localStorage.getItem('paidWeeks')) : [];
+    const savedBudget = localStorage.getItem('budgetValues');
+    if (savedBudget) budgetValues = { ...budgetValues, ...JSON.parse(savedBudget) };
+    for (let id of Object.keys(budgetValues)) {
+        let el = document.getElementById(id);
+        if (el) el.value = budgetValues[id];
     }
+    updateSampleDataBanner();
+}
 
-    // Total fixed weekly expenses
-    function totalFixedWeekly() {
-        let total = 0;
-        for (let exp of fixedExpenses) {
-            total += getWeeklyAmount(exp.amount, exp.frequency);
-        }
-        return total;
+function updateSampleDataBanner() {
+    const banner = document.getElementById('sampleDataBanner');
+    if (debts.length === 0 && totalDebtBalance() === 0) {
+        banner.style.display = 'block';
+    } else {
+        banner.style.display = 'none';
     }
+}
 
-    // Total minimum weekly debt payments
-    function totalMinWeeklyDebts() {
-        return debts.reduce((sum, d) => sum + (d.minWeeklyPayment || 0), 0);
-    }
+function loadSampleData() {
+    debts = [
+        { id: crypto.randomUUID(), bank: 'CommBank', product: 'Credit Card', balance: 5000, rate: 18.2, minPayment: 0, dueDay: 1, customMin: false },
+        { id: crypto.randomUUID(), bank: 'NAB', product: 'Personal Loan', balance: 10000, rate: 9.8, minPayment: 0, dueDay: 15, customMin: false },
+        { id: crypto.randomUUID(), bank: 'Afterpay', product: 'BNPL', balance: 800, rate: 0, minPayment: 0, dueDay: 20, customMin: false },
+        { id: crypto.randomUUID(), bank: 'Westpac', product: 'Car Loan', balance: 15000, rate: 7.8, minPayment: 0, dueDay: 5, customMin: false }
+    ];
+    currentBankBalance = 2000;
+    debtOriginal = totalDebtBalance();
+    saveAll();
+    renderDebtTable();
+    updateAllDisplays();
+    showToast('Sample data loaded!');
+}
 
-    // Sum of daily expenses in last 7 days from today
-    function totalDailyExpensesLast7Days() {
-        const today = new Date();
-        const sevenDaysAgo = new Date();
-        sevenDaysAgo.setDate(today.getDate() - 7);
-        let total = 0;
-        for (let exp of dailyExpenses) {
-            const expDate = new Date(exp.date);
-            if (expDate >= sevenDaysAgo && expDate <= today) {
-                total += exp.amount;
-            }
-        }
-        return total;
-    }
+// New min payment: Interest + 1% of principal, min $25. For 0% interest -> $0 default
+function calculateMinPayment(balance, rate) {
+    if (balance <= 0) return 0;
+    if (rate === 0) return 0;  // BNPL / Zip / Afterpay default 0
+    const monthlyInterest = balance * (rate / 100 / 12);
+    const principalPart = balance * 0.01; // 1% of balance
+    return Math.max(25, Math.ceil(monthlyInterest + principalPart));
+}
 
-    // calculate surplus and extra payment after fixed expenses, min debts, and daily costs
-    function calculateWeeklyFlows() {
-        const salary = parseFloat(document.getElementById('weeklySalary').value) || 0;
-        const fixedTotal = totalFixedWeekly();
-        const minDebts = totalMinWeeklyDebts();
-        const dailyTotal = totalDailyExpensesLast7Days();
-        const surplusBeforeDaily = salary - fixedTotal - minDebts;
-        let extraAvailable = surplusBeforeDaily - dailyTotal;
-        extraAvailable = Math.max(0, extraAvailable);
-        return {
-            salary,
-            fixedTotal,
-            minDebts,
-            dailyTotal,
-            surplusBeforeDaily,
-            extraAvailable,
-            isShortfall: surplusBeforeDaily < 0
-        };
-    }
-
-    // avalanche simulation: weekly payments, interest calculated weekly
-    function simulateAvalanche(extraPerWeek) {
-        if (debts.length === 0) return { months: 0, totalInterest: 0, scheduleHtml: "<em>Add debts to see plan</em>", totalInterestSaved: 0, payoffMonths: 0 };
-        // clone debts
-        let activeDebts = debts.map(d => ({
-            id: d.id,
-            name: d.name,
-            balance: d.balance,
-            rate: d.interestRate,
-            minPayment: d.minWeeklyPayment,
-            type: d.type
-        })).filter(d => d.balance > 0);
-
-        if (activeDebts.length === 0) return { months: 0, totalInterest: 0, scheduleHtml: "✅ No active debts!", totalInterestSaved: 0, payoffMonths: 0 };
-
-        // sort by interest desc for avalanche
-        activeDebts.sort((a,b) => b.rate - a.rate);
-        
-        let weeks = 0;
-        let totalInterestPaid = 0;
-        const maxWeeks = 520; // 10 years
-        let originalTotalBalance = activeDebts.reduce((s,d) => s + d.balance,0);
-        
-        while (weeks < maxWeeks && activeDebts.length > 0) {
-            // weekly interest accrual
-            for (let d of activeDebts) {
-                let weeklyRate = d.rate / 100 / 52;
-                let interest = d.balance * weeklyRate;
-                totalInterestPaid += interest;
-                d.balance += interest;
-            }
-            // total min payment this week
-            let totalMin = activeDebts.reduce((s,d) => s + d.minPayment, 0);
-            let remainingExtra = extraPerWeek;
-            // first, pay minimums across all debts (reduce balance)
-            for (let d of activeDebts) {
-                let minPay = Math.min(d.minPayment, d.balance);
-                d.balance -= minPay;
-                if (d.balance < 0) d.balance = 0;
-            }
-            // apply extra to highest interest (first in sorted list)
-            for (let i = 0; i < activeDebts.length && remainingExtra > 0; i++) {
-                let d = activeDebts[i];
-                if (d.balance <= 0) continue;
-                let extraPay = Math.min(remainingExtra, d.balance);
-                d.balance -= extraPay;
-                remainingExtra -= extraPay;
-            }
-            // remove zero balance debts
-            activeDebts = activeDebts.filter(d => d.balance > 0.01);
-            weeks++;
-        }
-        
-        let months = weeks / 4.345;
-        let finalBalance = activeDebts.reduce((s,d)=> s+d.balance,0);
-        let payoffText = (finalBalance <= 0.01) ? `🎉 Debt-free in ~${Math.ceil(months)} months (${weeks} weeks)` : `⚠️ Still owes $${finalBalance.toFixed(0)} after 10y – increase surplus`;
-        let totalInterestSaved = 0;
-        // interest if only mins (simplified baseline)
-        let baselineInterest = 0;
-        let baselineDebts = debts.map(d => ({balance:d.balance, rate:d.interestRate, min:d.minWeeklyPayment}));
-        for (let sim of baselineDebts) {
-            let bal = sim.balance;
-            let weeksSim = 0;
-            while(bal > 0.01 && weeksSim < 520){
-                let weeklyRate = sim.rate/100/52;
-                let interest = bal * weeklyRate;
-                baselineInterest += interest;
-                bal += interest;
-                let pay = Math.min(sim.min, bal);
-                bal -= pay;
-                weeksSim++;
-            }
-        }
-        if(baselineInterest > totalInterestPaid) totalInterestSaved = baselineInterest - totalInterestPaid;
-        
-        return {
-            months: Math.ceil(months),
-            totalInterest: totalInterestPaid,
-            scheduleHtml: payoffText,
-            totalInterestSaved: totalInterestSaved,
-            payoffMonths: months,
-            weeks: weeks,
-            finalBalance: finalBalance
-        };
-    }
-
-    function updateDashboard() {
-        const flows = calculateWeeklyFlows();
-        const salary = flows.salary;
-        const fixedTotal = flows.fixedTotal;
-        const minDebts = flows.minDebts;
-        const dailyTotal = flows.dailyTotal;
-        const extraAvailable = flows.extraAvailable;
-        const shortfall = flows.isShortfall;
-        
-        const totalExpensesFixedMin = fixedTotal + minDebts;
-        const summaryHtml = `
-            <div class="surplus-box">
-                <div>💰 Weekly salary</div>
-                <div class="big-number">$${salary.toFixed(0)}</div>
-                <div class="result-line">📌 Fixed expenses weekly: <strong>$${fixedTotal.toFixed(0)}</strong></div>
-                <div class="result-line">💳 Minimum debt payments: <strong>$${minDebts.toFixed(0)}</strong></div>
-                <div class="result-line">📝 Last 7 days daily expenses: <strong>$${dailyTotal.toFixed(0)}</strong></div>
-                <hr>
-                <div style="font-weight:600">✨ EXTRA available to accelerate debt (weekly):</div>
-                <div class="big-number" style="color:${extraAvailable > 0 ? '#1e7b4b' : '#b91c1c'}">$${extraAvailable.toFixed(0)}</div>
-                ${shortfall ? '<div class="note" style="background:#fce4e4;">⚠️ Income insufficient to cover fixed expenses + minimum debts. Adjust expenses or income.</div>' : ''}
-                ${extraAvailable <= 0 && !shortfall ? '<div class="note">⚠️ Daily expenses consumed your surplus. Try reducing daily spending.</div>' : ''}
-            </div>
-        `;
-        document.getElementById('summaryPanel').innerHTML = summaryHtml;
-        
-        // avalanche simulation
-        if (debts.length > 0 && extraAvailable > 0) {
-            const result = simulateAvalanche(extraAvailable);
-            let interestSavedMsg = result.totalInterestSaved > 0 ? `💡 Interest saved vs min payments: ~$${result.totalInterestSaved.toFixed(0)}` : '';
-            const payoffMsg = `
-                <div style="background:#eef2ff; border-radius: 20px; padding: 14px;">
-                    <strong>📈 Avalanche (Highest interest first)</strong><br>
-                    ${result.scheduleHtml}<br>
-                    💸 Total interest paid with plan: $${result.totalInterest.toFixed(0)}<br>
-                    ${interestSavedMsg}
-                </div>
-            `;
-            document.getElementById('payoffDetails').innerHTML = payoffMsg;
-        } else if (debts.length > 0 && extraAvailable <= 0) {
-            document.getElementById('payoffDetails').innerHTML = `<div class="note">⚠️ No extra funds to accelerate debt. Only minimum payments will be made, payoff will be very slow.</div>`;
+function updateDebtRatesAndMin(respectCustom = true) {
+    for (let d of debts) {
+        if (d.bank === 'Others') {
+            d.rate = d.rate || 0;
         } else {
-            document.getElementById('payoffDetails').innerHTML = `<div class="note">✔️ No debts added or all cleared.</div>`;
+            d.rate = (banks[d.bank] && banks[d.bank][d.product]) || 0;
+        }
+        // Only auto-update min payment if not custom OR if balance changed to zero
+        if (!respectCustom || !d.customMin || d.balance === 0) {
+            d.minPayment = calculateMinPayment(d.balance, d.rate);
+            if (d.balance === 0) d.customMin = false;
         }
     }
+}
+
+function totalDebtBalance() { return debts.reduce((s,d) => s + d.balance, 0); }
+function totalMinMonthly() { return debts.reduce((s,d) => s + d.minPayment, 0); }
+
+function totalDailyExpensesSinceStart() { 
+    const start = new Date(planStartDate);
+    return dailyExpenses.filter(e => new Date(e.date) >= start).reduce((s,e) => s + Number(e.amount || 0), 0);
+}
+
+function getAutoWeeklyPayment() {
+    let total = totalDebtBalance();
+    if (total <= 0) return 0;
+    let avgRate = debts.length ? debts.reduce((s,d) => s + d.rate, 0) / debts.length : 10;
+    let totalWithInterest = total * (1 + (avgRate/100));
+    return Math.ceil(totalWithInterest / (selectedTermYears * 52));
+}
+
+function getFixedMonthlyExpenses() { return (budgetValues.rent + budgetValues.carLoan + budgetValues.loanPayment); }
+function getMonthlyIncome() { return (budgetValues.weeklySalary * 52 / 12) + (budgetValues.additionalIncome * 52 / 12); }
+function getTrueMonthlySurplus() { 
+    let income = getMonthlyIncome();
+    let fixed = getFixedMonthlyExpenses();
+    let minDebts = totalMinMonthly();
+    let optionalZip = budgetValues.zipPayment || 0;
+    return income - fixed - minDebts - optionalZip;
+}
+
+function updateAllDisplays() {
+    updateDebtRatesAndMin(true);
+    const totalBal = totalDebtBalance();
+    const autoPay = getAutoWeeklyPayment();
+    const dailyExp = totalDailyExpensesSinceStart();
+    const fixedExp = getFixedMonthlyExpenses();
+    const monthlyIncome = getMonthlyIncome();
+    const minDebtTotal = totalMinMonthly();
+    const optionalZip = budgetValues.zipPayment || 0;
+    const trueSurplus = getTrueMonthlySurplus();
     
-    // render all lists
-    function renderFixedExpenses() {
-        const container = document.getElementById('fixedExpensesList');
-        if (fixedExpenses.length === 0) {
-            container.innerHTML = '<div class="sub">No fixed expenses added yet.</div>';
-            return;
+    document.getElementById('heroTotalDebt').innerHTML = money(totalBal);
+    document.getElementById('heroMinMonthly').innerHTML = `Min monthly: ${money(minDebtTotal)}`;
+    document.getElementById('heroBankDisplay').textContent = money(currentBankBalance);
+    document.getElementById('heroSurplus').textContent = money(trueSurplus);
+    document.getElementById('heroWeeklyPayment').textContent = money(autoPay);
+    document.getElementById('totalSavingsDisplay').textContent = money(totalSaved);
+    document.getElementById('totalDailyExpensesDisplay').textContent = money(dailyExp);
+    document.getElementById('debtCountBadge').textContent = debts.length;
+    document.getElementById('planTotalDebt').textContent = money(totalBal);
+    document.getElementById('planRequiredWeekly').textContent = money(autoPay);
+    document.getElementById('autoPaymentPreview').textContent = money(autoPay);
+    document.getElementById('dailyExpensesTotal').textContent = money(dailyExp);
+    document.getElementById('dailyExpensesSince').textContent = planStartDate.toLocaleDateString('en-AU');
+    document.getElementById('totalIncomeDisplay').textContent = money(monthlyIncome);
+    document.getElementById('totalFixedExpensesDisplay').textContent = money(fixedExp);
+    document.getElementById('totalMinDebtPaymentsDisplay').textContent = money(minDebtTotal);
+    document.getElementById('zipPaymentDisplay').textContent = money(optionalZip);
+    document.getElementById('surplusDisplay').textContent = money(trueSurplus);
+    
+    if (!debtOriginal || debtOriginal < totalBal) debtOriginal = totalBal || 1;
+    const paidPct = Math.min(100, Math.round(((debtOriginal - totalBal)/debtOriginal)*100));
+    const progressBar = document.getElementById('progressBar');
+    progressBar.style.width = paidPct + '%';
+    progressBar.textContent = paidPct + '%';
+    document.getElementById('progressPercent').textContent = paidPct + '% paid off';
+    document.getElementById('debtFreeBanner').classList.toggle('visible', totalBal <= 0 && debtOriginal > 0);
+    
+    if (totalBal > 0 && autoPay > 0) {
+        let weeks = Math.ceil(totalBal / autoPay);
+        let target = new Date(planStartDate); target.setDate(target.getDate() + weeks*7);
+        document.getElementById('weeksRemaining').textContent = weeks;
+        document.getElementById('planTargetDate').textContent = target.toLocaleDateString('en-AU');
+        document.getElementById('targetDateLabel').textContent = `Target: ${target.toLocaleDateString('en-AU')}`;
+    } else {
+        document.getElementById('weeksRemaining').textContent = '--';
+        document.getElementById('planTargetDate').textContent = '—';
+        document.getElementById('targetDateLabel').textContent = 'Select term';
+    }
+    
+    document.getElementById('salaryCountDisplay').innerText = salaryCount;
+    document.getElementById('carLoanPaidCountDisplay').innerText = carLoanPaidCount;
+    document.getElementById('totalPaymentsCountDisplay').innerText = totalPaymentsCount;
+    document.getElementById('totalSavedAmountDisplay').innerHTML = money(totalSaved);
+    document.getElementById('recordsDailyExpenses').innerHTML = money(dailyExp);
+    document.getElementById('monthlyBudgetExpensesDisplay').innerHTML = money(fixedExp);
+    
+    renderWeeklyTracker();
+    buildPlanView();
+    updateSampleDataBanner();
+}
+
+// ========== DEBT TABLE (Fully editable, no reset bugs) ==========
+function renderDebtTable() {
+    const tbody = document.getElementById('debtTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    if (!debts.length) { 
+        tbody.innerHTML = '<tr><td colspan="8">📋 Add a debt to start or load sample data</td></tr>'; 
+        updateAllDisplays(); 
+        return; 
+    }
+    for (let i = 0; i < debts.length; i++) {
+        const d = debts[i];
+        const tr = document.createElement('tr');
+        tr.dataset.index = i;
+        const tdBank = document.createElement('td');
+        const bankSel = document.createElement('select');
+        for (let b of Object.keys(banks)) {
+            let opt = document.createElement('option');
+            opt.value = b; opt.textContent = b;
+            if (b === d.bank) opt.selected = true;
+            bankSel.appendChild(opt);
         }
-        container.innerHTML = fixedExpenses.map((exp, idx) => `
-            <div class="fixed-item">
-                <div class="debt-details"><strong>${escapeHtml(exp.name)}</strong> – $${exp.amount.toFixed(0)}/${exp.frequency}</div>
-                <button class="delete-btn small" data-fixed-index="${idx}">✖ Remove</button>
-            </div>
-        `).join('');
-        // attach delete events
-        document.querySelectorAll('[data-fixed-index]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const idx = parseInt(btn.dataset.fixedIndex);
-                fixedExpenses.splice(idx,1);
-                saveAllToLocal();
-                renderFixedExpenses();
-                updateDashboard();
-            });
+        tdBank.appendChild(bankSel);
+        const tdProd = document.createElement('td');
+        const prodSel = document.createElement('select');
+        tdProd.appendChild(prodSel);
+        const tdBal = document.createElement('td');
+        const balInp = document.createElement('input'); balInp.type = 'number'; balInp.value = d.balance; balInp.min = 0;
+        tdBal.appendChild(balInp);
+        const tdRate = document.createElement('td');
+        const rateInp = document.createElement('input'); rateInp.type = 'number'; rateInp.value = d.rate; rateInp.min = 0; rateInp.step = 0.1;
+        tdRate.appendChild(rateInp);
+        const tdMin = document.createElement('td');
+        const minInp = document.createElement('input'); minInp.type = 'number'; minInp.value = d.minPayment; minInp.min = 0;
+        minInp.classList.add('editable-min');
+        tdMin.appendChild(minInp);
+        const tdDue = document.createElement('td');
+        const dueInp = document.createElement('input'); dueInp.type = 'number'; dueInp.value = d.dueDay || 1; dueInp.min = 1; dueInp.max = 31;
+        tdDue.appendChild(dueInp);
+        const tdPay = document.createElement('td');
+        const payBtn = document.createElement('button'); payBtn.textContent = '💵 Pay'; payBtn.className = 'btn-pay';
+        payBtn.onclick = (function(idx) { return () => makeDebtPayment(idx); })(i);
+        tdPay.appendChild(payBtn);
+        const tdDel = document.createElement('td');
+        const delBtn = document.createElement('button'); delBtn.textContent = '✖'; delBtn.className = 'btn-sm btn-danger';
+        delBtn.onclick = (function(idx) { return () => { 
+            if (confirm(`Delete ${debts[idx].bank} - ${debts[idx].product}?`)) {
+                debts.splice(idx, 1); 
+                renderDebtTable(); 
+                updateAllDisplays(); 
+                saveAll(); 
+                showToast('Debt deleted');
+            }
+        }; })(i);
+        tdDel.appendChild(delBtn);
+        tr.append(tdBank, tdProd, tdBal, tdRate, tdMin, tdDue, tdPay, tdDel);
+        tbody.appendChild(tr);
+        
+        function refreshProducts() {
+            const bank = bankSel.value;
+            prodSel.innerHTML = '';
+            const prods = banks[bank] || {};
+            for (let p of Object.keys(prods)) {
+                let opt = document.createElement('option');
+                opt.value = p; opt.textContent = p;
+                if (p === d.product) opt.selected = true;
+                prodSel.appendChild(opt);
+            }
+            rateInp.readOnly = (bank !== 'Others');
+            if (bank !== 'Others') {
+                rateInp.value = banks[bank]?.[prodSel.value] || 0;
+            }
+        }
+        function updateDebtFromRow(resetCustomMin = true) {
+            const oldBalance = d.balance;
+            const oldRate = d.rate;
+            d.bank = bankSel.value;
+            d.product = prodSel.value;
+            d.balance = parseFloat(balInp.value) || 0;
+            if (d.bank === 'Others') {
+                d.rate = parseFloat(rateInp.value) || 0;
+            } else {
+                d.rate = banks[d.bank]?.[d.product] || 0;
+                rateInp.value = d.rate;
+            }
+            d.dueDay = parseInt(dueInp.value) || 1;
+            // If balance changed to zero, clear custom flag and set min to 0
+            if (oldBalance !== d.balance && d.balance === 0) {
+                d.customMin = false;
+                d.minPayment = 0;
+            } 
+            // If balance or rate changed and not custom, recalculate
+            else if ((resetCustomMin || oldBalance !== d.balance || oldRate !== d.rate) && !d.customMin) {
+                d.minPayment = calculateMinPayment(d.balance, d.rate);
+            }
+            minInp.value = d.minPayment;
+            updateAllDisplays();
+            saveAll();
+        }
+        // Manual min payment override
+        minInp.addEventListener('input', () => {
+            let newMin = parseFloat(minInp.value) || 0;
+            d.minPayment = newMin;
+            d.customMin = true;
+            updateAllDisplays();
+            saveAll();
         });
-    }
-    
-    function renderDebts() {
-        const container = document.getElementById('debtsList');
-        if (debts.length === 0) {
-            container.innerHTML = '<div class="sub">No debts yet. Add credit card, loan or BNPL above.</div>';
-            return;
-        }
-        container.innerHTML = debts.map(debt => `
-            <div class="debt-item">
-                <div class="debt-details">
-                    <span class="debt-name">${escapeHtml(debt.name)} (${debt.type})</span><br>
-                    Balance: $${debt.balance.toFixed(0)} &nbsp;| Interest: ${debt.interestRate}% &nbsp;| Min/week: $${debt.minWeeklyPayment.toFixed(0)}
-                </div>
-                <button class="delete-btn small" data-debt-id="${debt.id}">✖</button>
-            </div>
-        `).join('');
-        document.querySelectorAll('[data-debt-id]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const id = parseInt(btn.dataset.debtId);
-                debts = debts.filter(d => d.id !== id);
-                saveAllToLocal();
-                renderDebts();
-                updateDashboard();
-            });
+        bankSel.addEventListener('change', () => { refreshProducts(); updateDebtFromRow(true); });
+        prodSel.addEventListener('change', () => { updateDebtFromRow(true); });
+        balInp.addEventListener('input', () => { 
+            if (parseFloat(balInp.value) < 0) balInp.value = 0;
+            updateDebtFromRow(true); 
         });
-    }
-    
-    function renderDailyExpenses() {
-        const container = document.getElementById('dailyExpensesList');
-        if (dailyExpenses.length === 0) {
-            container.innerHTML = '<div class="sub">No daily expenses logged (last 7 days affect surplus).</div>';
-            return;
-        }
-        // sort by date desc
-        const sorted = [...dailyExpenses].sort((a,b)=> new Date(b.date) - new Date(a.date));
-        container.innerHTML = sorted.map(exp => `
-            <div class="expense-item">
-                <div><strong>${escapeHtml(exp.description)}</strong> – $${exp.amount.toFixed(0)} <span class="badge">${exp.date}</span></div>
-                <button class="delete-btn small" data-expense-id="${exp.id}">✖</button>
-            </div>
-        `).join('');
-        document.querySelectorAll('[data-expense-id]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const id = parseInt(btn.dataset.expenseId);
-                dailyExpenses = dailyExpenses.filter(ex => ex.id !== id);
-                saveAllToLocal();
-                renderDailyExpenses();
-                updateDashboard();
-            });
+        rateInp.addEventListener('input', () => { 
+            if (parseFloat(rateInp.value) < 0) rateInp.value = 0;
+            if (bankSel.value === 'Others') updateDebtFromRow(true); 
         });
+        dueInp.addEventListener('input', () => { updateDebtFromRow(false); });
+        refreshProducts();
     }
-    
-    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;});}
-    
-    // Add fixed expense
-    document.getElementById('addFixedExpenseBtn').addEventListener('click', () => {
-        const name = document.getElementById('fixedName').value.trim();
-        const amount = parseFloat(document.getElementById('fixedAmount').value);
-        const frequency = document.getElementById('fixedFreq').value;
-        if (!name || isNaN(amount) || amount <= 0) return alert("Enter valid name & amount");
-        fixedExpenses.push({ name, amount, frequency });
-        document.getElementById('fixedName').value = '';
-        document.getElementById('fixedAmount').value = '';
-        saveAllToLocal();
-        renderFixedExpenses();
-        updateDashboard();
+}
+
+function checkCarLoanCompletion(oldBal, newBal, product) {
+    if (oldBal > 0 && newBal === 0 && product === 'Car Loan') {
+        carLoanPaidCount++;
+        saveAll();
+        showToast('🎉 Car loan fully paid!');
+    }
+}
+
+function makeDebtPayment(index) {
+    const debt = debts[index];
+    if (!debt || debt.balance <= 0) { showToast("This debt is already paid off!"); return; }
+    let maxPay = Math.min(debt.balance, currentBankBalance);
+    if (maxPay <= 0) { showToast(`Insufficient balance. Available: ${money(currentBankBalance)}`); return; }
+    let amount = parseFloat(prompt(`Enter payment for ${debt.bank} - ${debt.product}\nBalance: ${money(debt.balance)}\nMax: ${money(maxPay)}`, Math.min(50, maxPay)));
+    if (isNaN(amount) || amount <= 0) return;
+    if (amount > debt.balance) { showToast("Amount exceeds debt balance."); return; }
+    if (amount > currentBankBalance) { showToast("Not enough bank balance."); return; }
+    let oldBal = debt.balance;
+    debt.balance -= amount;
+    currentBankBalance -= amount;
+    totalSaved += amount;
+    totalPaymentsCount++;
+    checkCarLoanCompletion(oldBal, debt.balance, debt.product);
+    if (debt.balance === 0) {
+        debt.customMin = false;
+        debt.minPayment = 0;
+        showToast(`🎉 ${debt.bank} - ${debt.product} paid off!`);
+    } else if (!debt.customMin) {
+        debt.minPayment = calculateMinPayment(debt.balance, debt.rate);
+    }
+    updateAllDisplays();
+    renderDebtTable();
+    saveAll();
+}
+
+function applyPayment(amount) {
+    let remaining = amount;
+    if (remaining <= 0) return;
+    let sorted = [...debts].sort((a,b) => b.rate - a.rate);
+    for (let d of sorted) {
+        if (remaining <= 0) break;
+        let oldBal = d.balance;
+        let pay = Math.min(d.balance, remaining);
+        d.balance -= pay;
+        if (pay > 0) totalPaymentsCount++;
+        checkCarLoanCompletion(oldBal, d.balance, d.product);
+        remaining -= pay;
+        if (d.balance === 0) {
+            d.customMin = false;
+            d.minPayment = 0;
+        } else if (!d.customMin) {
+            d.minPayment = calculateMinPayment(d.balance, d.rate);
+        }
+    }
+    updateAllDisplays();
+    renderDebtTable();
+    saveAll();
+}
+
+// ========== DAILY EXPENSES, WEEKS, PLAN, UI ==========
+function addDailyExpense() { 
+    dailyExpenses.push({ id: crypto.randomUUID(), date: new Date().toISOString().slice(0,10), amount: 0, note: '' }); 
+    renderDailyExpenses(); 
+    saveAll(); 
+    showToast('Expense added');
+}
+
+function renderDailyExpenses() {
+    const container = document.getElementById('dailyExpensesList');
+    if (!container) return;
+    container.innerHTML = '';
+    dailyExpenses.sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach((exp, idx) => {
+        let div = document.createElement('div'); div.className = 'daily-expense-row';
+        div.innerHTML = `<input type="date" class="expense-date" value="${exp.date}" data-idx="${idx}" data-field="date" min="2020-01-01">
+                         <input type="number" class="expense-amount" value="${exp.amount}" step="0.01" min="0" data-idx="${idx}" data-field="amount" placeholder="Amount">
+                         <input type="text" class="expense-note" value="${exp.note||''}" data-idx="${idx}" data-field="note" placeholder="Note (optional)">
+                         <button class="btn-sm btn-danger" data-delete-idx="${idx}">✖ Delete</button>`;
+        container.appendChild(div);
     });
-    
-    // Add debt
-    document.getElementById('addDebtBtn').addEventListener('click', () => {
-        const name = document.getElementById('debtName').value.trim();
-        const balance = parseFloat(document.getElementById('debtBalance').value);
-        const interest = parseFloat(document.getElementById('debtInterest').value);
-        let minWeekly = parseFloat(document.getElementById('debtMinWeekly').value);
-        const type = document.getElementById('debtType').value;
-        if (!name || isNaN(balance) || balance <= 0) return alert("Enter debt name & positive balance");
-        if (isNaN(minWeekly) || minWeekly <= 0) return alert("Enter minimum weekly payment (check credit card / loan statement)");
-        if (isNaN(interest)) return alert("Interest rate required (0 for BNPL)");
-        const newId = nextDebtId++;
-        debts.push({ id: newId, name, balance, interestRate: interest, minWeeklyPayment: minWeekly, type });
-        document.getElementById('debtName').value = '';
-        document.getElementById('debtBalance').value = '';
-        document.getElementById('debtInterest').value = '';
-        document.getElementById('debtMinWeekly').value = '';
-        saveAllToLocal();
-        renderDebts();
-        updateDashboard();
+    document.querySelectorAll('.expense-date, .expense-amount, .expense-note').forEach(el => {
+        el.removeEventListener('change', handleExpenseChange);
+        el.addEventListener('change', handleExpenseChange);
     });
-    
-    // add daily expense
-    document.getElementById('addExpenseBtn').addEventListener('click', () => {
-        const desc = document.getElementById('expenseDesc').value.trim();
-        const amount = parseFloat(document.getElementById('expenseAmount').value);
-        let date = document.getElementById('expenseDate').value;
-        if (!desc || isNaN(amount) || amount <= 0) return alert("Add description and amount");
-        if (!date) {
-            date = new Date().toISOString().split('T')[0];
-        }
-        const newId = nextExpenseId++;
-        dailyExpenses.push({ id: newId, description: desc, amount, date });
-        document.getElementById('expenseDesc').value = '';
-        document.getElementById('expenseAmount').value = '';
-        saveAllToLocal();
+    document.querySelectorAll('[data-delete-idx]').forEach(btn => {
+        btn.removeEventListener('click', handleExpenseDelete);
+        btn.addEventListener('click', handleExpenseDelete);
+    });
+    updateAllDisplays();
+}
+
+function handleExpenseChange(e) {
+    let idx = parseInt(e.target.dataset.idx);
+    let field = e.target.dataset.field;
+    if (field === 'amount') {
+        let old = Number(dailyExpenses[idx]?.amount || 0);
+        let newAmt = parseFloat(e.target.value) || 0;
+        if (newAmt < 0) { e.target.value = 0; newAmt = 0; }
+        currentBankBalance = currentBankBalance + old - newAmt;
+        dailyExpenses[idx].amount = newAmt;
+        showToast(`Bank balance updated: ${money(currentBankBalance)}`);
+    } else if (field === 'date') dailyExpenses[idx].date = e.target.value;
+    else if (field === 'note') dailyExpenses[idx].note = e.target.value;
+    saveAll();
+    renderDailyExpenses();
+}
+
+function handleExpenseDelete(e) {
+    let idx = parseInt(e.target.dataset.deleteIdx);
+    if (isNaN(idx)) return;
+    if (confirm('Delete this expense?')) {
+        currentBankBalance += Number(dailyExpenses[idx]?.amount || 0);
+        dailyExpenses.splice(idx, 1);
+        saveAll();
         renderDailyExpenses();
-        updateDashboard();
-    });
-    
-    // reset sample Australian data
-    function loadSampleData() {
-        fixedExpenses = [
-            { name: "Rent (weekly)", amount: 550, frequency: "weekly" },
-            { name: "Groceries", amount: 150, frequency: "weekly" },
-            { name: "Utilities", amount: 40, frequency: "weekly" },
-            { name: "Transport", amount: 50, frequency: "weekly" },
-            { name: "Phone/Internet", amount: 60, frequency: "monthly" }
-        ];
-        debts = [
-            { id: 1, name: "CBA Credit Card", balance: 5000, interestRate: 18.5, minWeeklyPayment: 30, type: "Credit Card" },
-            { id: 2, name: "Personal Loan (Macquarie)", balance: 10000, interestRate: 10.99, minWeeklyPayment: 55, type: "Personal Loan" },
-            { id: 3, name: "Afterpay BNPL", balance: 400, interestRate: 0, minWeeklyPayment: 20, type: "BNPL" }
-        ];
-        nextDebtId = 4;
-        const todayStr = new Date().toISOString().split('T')[0];
-        dailyExpenses = [
-            { id: 1, description: "Coffee run", amount: 18, date: todayStr },
-            { id: 2, description: "Uber", amount: 25, date: todayStr }
-        ];
-        nextExpenseId = 3;
-        document.getElementById('weeklySalary').value = 1500;
-        saveAllToLocal();
-        renderFixedExpenses();
-        renderDebts();
-        renderDailyExpenses();
-        updateDashboard();
+        showToast('Expense deleted');
     }
-    
-    document.getElementById('resetSampleBtn').addEventListener('click', () => {
-        loadSampleData();
-    });
-    
-    // local storage persistence
-    function saveAllToLocal() {
-        const data = {
-            fixedExpenses, debts, dailyExpenses, nextDebtId, nextExpenseId,
-            weeklySalary: document.getElementById('weeklySalary').value
+}
+
+function renderWeeklyTracker() {
+    const tracker = document.getElementById('weeklyTracker');
+    if (!tracker) return;
+    tracker.innerHTML = '';
+    let autoPay = getAutoWeeklyPayment();
+    for (let i = 0; i < 156; i++) {
+        let chip = document.createElement('div');
+        chip.className = 'week-chip';
+        if (paidWeeks.includes(i)) chip.classList.add('paid');
+        chip.innerHTML = `<div class="wk">Week ${i+1}</div><div class="amt">${money(autoPay)}</div>`;
+        chip.onclick = () => {
+            if (paidWeeks.includes(i)) { showToast('Already paid'); return; }
+            if (currentBankBalance >= autoPay && autoPay > 0) {
+                currentBankBalance -= autoPay;
+                totalSaved += autoPay;
+                paidWeeks.push(i);
+                applyPayment(autoPay);
+                updateAllDisplays();
+                renderWeeklyTracker();
+                saveAll();
+                showToast(`Week ${i+1} paid: ${money(autoPay)}`);
+            } else {
+                showToast('Insufficient balance or weekly payment is $0.');
+            }
         };
-        localStorage.setItem('debtPlannerAUS', JSON.stringify(data));
+        tracker.appendChild(chip);
     }
+}
+
+function buildPlanView() {
+    const active = debts.filter(d => d.balance > 0).sort((a,b) => b.rate - a.rate);
+    const container = document.getElementById('planStepsContainer');
+    if (!active.length) { container.innerHTML = '<div class="tip">No active debts</div>'; return; }
+    container.innerHTML = active.map((r,i) => `<div class="plan-step"><div class="step-num">${i+1}</div><div class="step-body"><h4>${r.bank} – ${r.product}</h4><p>Balance: ${money(r.balance)} | Rate: ${r.rate}% | Min: ${money(r.minPayment)}</p></div></div>`).join('');
+}
+
+function addWeeklySalary() {
+    let weekly = budgetValues.weeklySalary;
+    if (weekly > 0) {
+        currentBankBalance += weekly;
+        salaryCount++;
+        updateAllDisplays();
+        saveAll();
+        showToast(`Added weekly salary: ${money(weekly)}. Total salaries: ${salaryCount}`);
+    } else {
+        showToast("Please set a weekly salary amount in Budget tab.");
+    }
+}
+
+function setTheme() { 
+    document.body.classList.toggle('light', isLight); 
+    document.getElementById('darkToggleBtn').textContent = isLight ? '🌙 Dark' : '☀️ Light'; 
+}
+
+function resetDebts() { 
+    if (confirm('⚠️ Reset all debts to zero? This cannot be undone.')) {
+        debts.forEach(d => { d.balance = 0; d.minPayment = 0; d.customMin = false; }); 
+        updateAllDisplays(); 
+        renderDebtTable(); 
+        saveAll(); 
+        showToast("All debts cleared.");
+    }
+}
+
+function factoryReset() {
+    if (!confirm('⚠️ FACTORY RESET will erase all data. This cannot be undone. Continue?')) return;
+    debts = []; dailyExpenses = []; paidWeeks = []; currentBankBalance = 0; totalSaved = 0; debtOriginal = 0;
+    salaryCount = 0; carLoanPaidCount = 0; totalPaymentsCount = 0; selectedTermYears = 5; planStartDate = new Date();
+    budgetValues = { weeklySalary: 1500, additionalIncome: 0, rent: 2000, carLoan: 400, loanPayment: 0, zipPayment: 0 };
+    for (let id of Object.keys(budgetValues)) { let el = document.getElementById(id); if (el) el.value = budgetValues[id]; }
+    document.getElementById('termSelector').value = '5';
+    document.getElementById('planStartDate').value = planStartDate.toISOString().slice(0,10);
+    document.getElementById('bankBalanceInput').value = 0;
+    saveAll(); renderDebtTable(); renderDailyExpenses(); updateAllDisplays(); 
+    showToast('Factory reset complete');
+}
+
+function bindBudgetInputs() {
+    ['weeklySalary','additionalIncome','rent','carLoan','loanPayment','zipPayment'].forEach(id => {
+        let el = document.getElementById(id);
+        if (el) el.addEventListener('input', () => { 
+            budgetValues[id] = parseFloat(el.value) || 0; 
+            if (budgetValues[id] < 0) { budgetValues[id] = 0; el.value = 0; }
+            updateAllDisplays(); 
+            saveAll(); 
+        });
+    });
+}
+
+window.switchTab = function(tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId)?.classList.add('active');
+    let btn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+    if (btn) btn.classList.add('active');
+    if (tabId === 'daily') renderDailyExpenses();
+    if (tabId === 'debts') renderDebtTable();
+    updateAllDisplays();
+};
+
+window.onload = () => {
+    loadState(); setTheme(); renderDebtTable(); renderDailyExpenses(); updateAllDisplays();
+    document.getElementById('planStartDate').value = planStartDate.toISOString().slice(0,10);
+    document.getElementById('termSelector').value = selectedTermYears;
+    document.getElementById('bankBalanceInput').value = currentBankBalance;
     
-    function loadFromLocal() {
-        const saved = localStorage.getItem('debtPlannerAUS');
-        if (saved) {
-            try {
-                const data = JSON.parse(saved);
-                fixedExpenses = data.fixedExpenses || [];
-                debts = data.debts || [];
-                dailyExpenses = data.dailyExpenses || [];
-                nextDebtId = data.nextDebtId || 4;
-                nextExpenseId = data.nextExpenseId || 3;
-                if (data.weeklySalary) document.getElementById('weeklySalary').value = data.weeklySalary;
-                renderFixedExpenses();
-                renderDebts();
-                renderDailyExpenses();
-                updateDashboard();
+    document.getElementById('darkToggleBtn').onclick = () => { isLight = !isLight; setTheme(); saveAll(); };
+    document.getElementById('addDebtRowBtn').onclick = () => {
+        debts.push({ id: crypto.randomUUID(), bank: 'CommBank', product: 'Credit Card', balance: 5000, rate: 18.2, minPayment: 0, dueDay: 1, customMin: false });
+        renderDebtTable(); updateAllDisplays(); saveAll(); showToast('Debt added');
+    };
+    document.getElementById('addDailyExpenseBtn').onclick = addDailyExpense;
+    document.getElementById('updateTermBtn').onclick = () => { 
+        selectedTermYears = parseInt(document.getElementById('termSelector').value,10); 
+        updateAllDisplays(); 
+        renderWeeklyTracker(); 
+        saveAll(); 
+        showToast(`Plan updated to ${selectedTermYears} years`);
+    };
+    document.getElementById('manualSalaryBtn').onclick = addWeeklySalary;
+    document.getElementById('quickAddPaymentBtn').onclick = () => { 
+        let amt = parseFloat(prompt('Extra payment amount (avalanche):','50')||'0'); 
+        if(amt > 0) { 
+            if (amt > currentBankBalance) {
+                showToast(`Insufficient balance. Available: ${money(currentBankBalance)}`);
                 return;
-            } catch(e) {}
-        }
-        loadSampleData(); // default sample
-    }
-    
-    // events: salary change triggers all
-    document.getElementById('weeklySalary').addEventListener('input', () => {
-        saveAllToLocal();
-        updateDashboard();
+            }
+            currentBankBalance -= amt;
+            totalSaved += amt;
+            applyPayment(amt); 
+            updateAllDisplays(); 
+            renderDebtTable(); 
+            saveAll(); 
+            showToast(`Applied ${money(amt)} payment`);
+        } 
+    };
+    document.getElementById('resetDebtBtnSettings').onclick = resetDebts;
+    document.getElementById('resetFullBtnSettings').onclick = factoryReset;
+    document.getElementById('updateBankBtn').onclick = () => { 
+        let newBalance = parseFloat(document.getElementById('bankBalanceInput').value || 0);
+        if (newBalance < 0) { showToast('Balance cannot be negative'); return; }
+        currentBankBalance = newBalance; 
+        updateAllDisplays(); 
+        saveAll(); 
+        showToast(`Bank balance updated to ${money(currentBankBalance)}`);
+    };
+    document.getElementById('planStartDate').addEventListener('change', e => { 
+        planStartDate = new Date(e.target.value); 
+        updateAllDisplays(); 
+        renderDailyExpenses(); 
+        renderWeeklyTracker(); 
+        saveAll(); 
+        showToast('Plan start date updated');
     });
+    bindBudgetInputs(); 
+    saveAll();
     
-    // on page load
-    loadFromLocal();
-    // also bind update on any data change after save, already inside add/delete updates.
-    window.addEventListener('beforeunload', () => {
-        saveAllToLocal();
-    });
-    setInterval(() => {
-        // sync any changes from daily expenses date rolling (auto-update daily sum)
-        updateDashboard();
-    }, 1000);
-    
-    // additional: re-render when daily expenses are removed
-    window.updateDashboard = updateDashboard;
+    // Show sample data banner if no debts
+    updateSampleDataBanner();
+};
 </script>
 </body>
 </html>
